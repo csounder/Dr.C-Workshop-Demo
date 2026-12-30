@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subtractive Pad - Audio Reactive Synth</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+        
+        .control-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background: #ff4444;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .status-indicator.active {
+            background: #00ff88;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button.primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: white;
+        }
+        
+        button.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        button.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        button.secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .visualizer-container {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        #fftCanvas {
+            width: 100%;
+            height: 250px;
+            border-radius: 10px;
+            background: linear-gradient(to bottom, #0a0a0a 0%, #1a1a2e 100%);
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .control-group {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #00d4ff;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 1px;
+        }
+        
+        .value-display {
+            float: right;
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+        
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        
+        .preset-btn {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            color: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+        
+        .preset-btn:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+            transform: translateY(-2px);
+        }
+        
+        .midi-info {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .keyboard {
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .key {
+            padding: 40px 15px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 0 0 5px 5px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s ease;
+            color: #333;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        .key:hover {
+            background: #f0f0f0;
+        }
+        
+        .key.active {
+            background: #00d4ff;
+            color: white;
+            transform: translateY(2px);
+        }
+        
+        .section-title {
+            color: #00d4ff;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 Subtractive Pad Synthesizer</h1>
+        
+        <div class="control-panel">
+            <div class="status">
+                <span class="status-indicator" id="statusLight"></span>
+                <span id="statusText">Ready to start</span>
+            </div>
+            
+            <div class="button-group">
+                <button class="primary" id="startBtn">Start Synth</button>
+                <button class="secondary" id="stopBtn" disabled>Stop</button>
+                <button class="secondary" id="midiBtn">Enable MIDI</button>
+            </div>
+            
+            <div id="midiStatus" class="midi-info" style="display: none;">
+                <strong>MIDI Connected:</strong> <span id="midiDeviceName">None</span>
+            </div>
+        </div>
+        
+        <div class="visualizer-container">
+            <h3 class="section-title">📊 FFT Spectrum Analyzer</h3>
+            <canvas id="fftCanvas"></canvas>
+        </div>
+        
+        <div class="control-panel">
+            <h3 class="section-title">🎛️ Sound Parameters</h3>
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>
+                        Filter Cutoff
+                        <span class="value-display" id="cutoffVal">1200 Hz</span>
+                    </label>
+                    <input type="range" id="cutoff" min="200" max="8000" value="1200" step="10">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Resonance
+                        <span class="value-display" id="resonanceVal">0.30</span>
+                    </label>
+                    <input type="range" id="resonance" min="0" max="0.95" value="0.30" step="0.01">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        LFO Rate
+                        <span class="value-display" id="lfoRateVal">0.20 Hz</span>
+                    </label>
+                    <input type="range" id="lfoRate" min="0.05" max="2" value="0.20" step="0.01">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        LFO Depth
+                        <span class="value-display" id="lfoDepthVal">400 Hz</span>
+                    </label>
+                    <input type="range" id="lfoDepth" min="0" max="2000" value="400" step="10">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Detune Amount
+                        <span class="value-display" id="detuneVal">0.005</span>
+                    </label>
+                    <input type="range" id="detune" min="0" max="0.02" value="0.005" step="0.001">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Attack Time
+                        <span class="value-display" id="attackVal">1.2 s</span>
+                    </label>
+                    <input type="range" id="attack" min="0.1" max="5" value="1.2" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Decay Time
+                        <span class="value-display" id="decayVal">0.5 s</span>
+                    </label>
+                    <input type="range" id="decay" min="0.1" max="3" value="0.5" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Sustain Level
+                        <span class="value-display" id="sustainVal">0.60</span>
+                    </label>
+                    <input type="range" id="sustain" min="0" max="1" value="0.60" step="0.01">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Release Time
+                        <span class="value-display" id="releaseVal">2.0 s</span>
+                    </label>
+                    <input type="range" id="release" min="0.1" max="5" value="2.0" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Master Volume
+                        <span class="value-display" id="volumeVal">0.5</span>
+                    </label>
+                    <input type="range" id="volume" min="0" max="1" value="0.5" step="0.01">
+                </div>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <h3 class="section-title">💾 Presets</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn" data-preset="default">Default Warm</button>
+                <button class="preset-btn" data-preset="bright">Bright Sheen</button>
+                <button class="preset-btn" data-preset="dark">Dark & Deep</button>
+                <button class="preset-btn" data-preset="evolving">Evolving Motion</button>
+                <button class="preset-btn" data-preset="mellow">Mellow Pad</button>
+                <button class="preset-btn" data-preset="aggressive">Aggressive</button>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <h3 class="section-title">⌨️ Virtual Keyboard</h3>
+            <div class="keyboard" id="keyboard"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { Csound } from 'https://unpkg.com/@csound/browser@7.0.0-beta6/dist/index.js';
+
+        let csound = null;
+        let audioContext = null;
+        let analyser = null;
+        let animationFrame = null;
+        let midiAccess = null;
+        let activeNotes = new Map();
+
+        const csdCode = `<CsoundSynthesizer>
+<CsOptions>
+-odac -d -m0
+</CsOptions>
+<CsInstruments>
+sr = 44100
+ksmps = 32
+nchnls = 2
+0dbfs = 1
+
+; Global channels for real-time control
+gkCutoff init 1200
+gkResonance init 0.3
+gkLfoRate init 0.2
+gkLfoDepth init 400
+gkDetune init 0.005
+gkAttack init 1.2
+gkDecay init 0.5
+gkSustain init 0.6
+gkRelease init 2.0
+gkVolume init 0.5
+
+instr 1
+  iFreq = p4
+  iAmp = p5
+  
+  ; Read global controls
+  kCutoff = port(gkCutoff, 0.05)
+  kResonance = port(gkResonance, 0.05)
+  kLfoRate = port(gkLfoRate, 0.05)
+  kLfoDepth = port(gkLfoDepth, 0.05)
+  kDetune = port(gkDetune, 0.05)
+  kAttack = port(gkAttack, 0.05)
+  kDecay = port(gkDecay, 0.05)
+  kSustain = port(gkSustain, 0.05)
+  kRelease = port(gkRelease, 0.05)
+  kVolume = port(gkVolume, 0.05)
+  
+  ; ADSR envelope with dynamic parameters
+  kEnv = madsr(kAttack, kDecay, kSustain, kRelease)
+  
+  ; Three detuned sawtooth oscillators
+  aOsc1 = vco2(0.3, iFreq, 0)
+  aOsc2 = vco2(0.3, iFreq * (1 + kDetune), 0)
+  aOsc3 = vco2(0.3, iFreq * (1 - kDetune), 0)
+  aMix = aOsc1 + aOsc2 + aOsc3
+  
+  ; LFO for cutoff modulation
+  kLfo = oscili(kLfoDepth, kLfoRate)
+  kCutoffMod = kCutoff + kLfo
+  
+  ; Moogladder filter
+  aFilt = moogladder(aMix, kCutoffMod, kResonance)
+  
+  ; Apply envelope and amplitude
+  aOut = aFilt * kEnv * iAmp * kVolume
+  
+  out(aOut, aOut)
+endin
+
+</CsInstruments>
+<CsScore>
+f0 z
+e
+</CsScore>
+</CsoundSynthesizer>`;
+
+        // Presets
+        const presets = {
+            default: {
+                cutoff: 1200, resonance: 0.30, lfoRate: 0.20, lfoDepth: 400,
+                detune: 0.005, attack: 1.2, decay: 0.5, sustain: 0.60, release: 2.0
+            },
+            bright: {
+                cutoff: 4000, resonance: 0.15, lfoRate: 0.35, lfoDepth: 800,
+                detune: 0.008, attack: 0.8, decay: 0.3, sustain: 0.70, release: 1.5
+            },
+            dark: {
+                cutoff: 600, resonance: 0.50, lfoRate: 0.12, lfoDepth: 200,
+                detune: 0.003, attack: 2.0, decay: 1.0, sustain: 0.50, release: 3.0
+            },
+            evolving: {
+                cutoff: 2000, resonance: 0.40, lfoRate: 0.45, lfoDepth: 1500,
+                detune: 0.012, attack: 1.5, decay: 0.8, sustain: 0.65, release: 2.5
+            },
+            mellow: {
+                cutoff: 800, resonance: 0.20, lfoRate: 0.15, lfoDepth: 300,
+                detune: 0.002, attack: 2.5, decay: 1.2, sustain: 0.75, release: 3.5
+            },
+            aggressive: {
+                cutoff: 3000, resonance: 0.75, lfoRate: 0.60, lfoDepth: 1200,
+                detune: 0.015, attack: 0.3, decay: 0.2, sustain: 0.80, release: 1.0
+            }
+        };
+
+        // Note frequencies (MIDI note to Hz)
+        const midiToFreq = (note) => 440 * Math.pow(2, (note - 69) / 12);
+
+        // Keyboard layout
+        const keyboardNotes = [
+            { note: 60, label: 'C', key: 'A' },
+            { note: 62, label: 'D', key: 'S' },
+            { note: 64, label: 'E', key: 'D' },
+            { note: 65, label: 'F', key: 'F' },
+            { note: 67, label: 'G', key: 'G' },
+            { note: 69, label: 'A', key: 'H' },
+            { note: 71, label: 'B', key: 'J' },
+            { note: 72, label: 'C', key: 'K' }
+        ];
+
+        // Create virtual keyboard
+        const keyboardDiv = document.getElementById('keyboard');
+        keyboardNotes.forEach(({ note, label, key }) => {
+            const keyEl = document.createElement('div');
+            keyEl.className = 'key';
+            keyEl.textContent = `${label}\n${key}`;
+            keyEl.dataset.note = note;
+            keyEl.addEventListener('mousedown', () => playNote(note, 0.6));
+            keyEl.addEventListener('mouseup', () => stopNote(note));
+            keyboardDiv.appendChild(keyEl);
+        });
+
+        // FFT Visualization
+        const canvas = document.getElementById('fftCanvas');
+        const canvasCtx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        function drawFFT() {
+            if (!analyser) return;
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+
+            canvasCtx.fillStyle = 'rgba(10, 10, 26, 0.3)';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = (canvas.width / bufferLength) * 2.5;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height;
+                
+                const gradient = canvasCtx.createLinearGradient(0, canvas.height - barHeight, 0, canvas.height);
+                gradient.addColorStop(0, '#00d4ff');
+                gradient.addColorStop(0.5, '#0099cc');
+                gradient.addColorStop(1, '#006688');
+                
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                
+                x += barWidth + 1;
+            }
+
+            animationFrame = requestAnimationFrame(drawFFT);
+        }
+
+        // Start Csound
+        async function startCsound() {
+            try {
+                updateStatus('Initializing...', false);
+                
+                csound = await Csound();
+                await csound.compileCsdText(csdCode);
+                await csound.start();
+
+                // Setup Web Audio for FFT
+                audioContext = csound.getAudioContext();
+                const node = await csound.getNode();
+                
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                analyser.smoothingTimeConstant = 0.8;
+                
+                node.connect(analyser);
+                analyser.connect(audioContext.destination);
+
+                updateStatus('Running', true);
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                
+                drawFFT();
+                
+                console.log('Csound started successfully');
+            } catch (err) {
+                console.error('Error starting Csound:', err);
+                updateStatus('Error: ' + err.message, false);
+            }
+        }
+
+        // Stop Csound
+        async function stopCsound() {
+            if (csound) {
+                await csound.stop();
+                csound = null;
+            }
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+            }
+            updateStatus('Stopped', false);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        // Play note
+        async function playNote(midiNote, velocity = 0.6) {
+            if (!csound) return;
+            
+            const freq = midiToFreq(midiNote);
+            const amp = velocity * 0.6;
+            
+            // Start note with indefinite duration (-1)
+            await csound.inputMessage(`i 1 0 -1 ${freq} ${amp}`);
+            activeNotes.set(midiNote, true);
+            
+            // Visual feedback
+            const keyEl = document.querySelector(`[data-note="${midiNote}"]`);
+            if (keyEl) keyEl.classList.add('active');
+        }
+
+        // Stop note
+        async function stopNote(midiNote) {
+            if (!csound) return;
+            
+            // Turn off note (negative instrument number)
+            await csound.inputMessage(`i -1 0 0 ${midiToFreq(midiNote)} 0`);
+            activeNotes.delete(midiNote);
+            
+            // Visual feedback
+            const keyEl = document.querySelector(`[data-note="${midiNote}"]`);
+            if (keyEl) keyEl.classList.remove('active');
+        }
+
+        // Update control value
+        async function updateControl(param, value) {
+            if (!csound) return;
+            await csound.setControlChannel(`gk${param.charAt(0).toUpperCase() + param.slice(1)}`, parseFloat(value));
+        }
+
+        // Update status
+        function updateStatus(text, active) {
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusLight').classList.toggle('active', active);
+        }
+
+        // Apply preset
+        function applyPreset(presetName) {
+            const preset = presets[presetName];
+            if (!preset) return;
+
+            Object.entries(preset).forEach(([param, value]) => {
+                const control = document.getElementById(param);
+                if (control) {
+                    control.value = value;
+                    control.dispatchEvent(new Event('input'));
+                }
+            });
+        }
+
+        // Setup MIDI
+        async function setupMIDI() {
+            try {
+                midiAccess = await navigator.requestMIDIAccess();
+                const inputs = Array.from(midiAccess.inputs.values());
+                
+                if (inputs.length === 0) {
+                    alert('No MIDI devices found. Please connect a MIDI keyboard.');
+                    return;
+                }
+
+                inputs.forEach(input => {
+                    input.onmidimessage = handleMIDIMessage;
+                });
+
+                document.getElementById('midiStatus').style.display = 'block';
+                document.getElementById('midiDeviceName').textContent = inputs[0].name;
+                document.getElementById('midiBtn').textContent = 'MIDI Enabled ✓';
+                document.getElementById('midiBtn').disabled = true;
+                
+                console.log('MIDI enabled:', inputs.map(i => i.name).join(', '));
+            } catch (err) {
+                console.error('MIDI access denied:', err);
+                alert('MIDI access denied. Please check browser permissions.');
+            }
+        }
+
+        // Handle MIDI messages
+        function handleMIDIMessage(message) {
+            const [status, note, velocity] = message.data;
+            const command = status >> 4;
+            
+            if (command === 9 && velocity > 0) {
+                // Note on
+                playNote(note, velocity / 127);
+            } else if (command === 8 || (command === 9 && velocity === 0)) {
+                // Note off
+                stopNote(note);
+            }
+        }
+
+        // Computer keyboard support
+        const keyToNote = {};
+        keyboardNotes.forEach(({ note, key }) => {
+            keyToNote[key.toLowerCase()] = note;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const note = keyToNote[e.key.toLowerCase()];
+            if (note && !activeNotes.has(note)) {
+                playNote(note, 0.6);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            const note = keyToNote[e.key.toLowerCase()];
+            if (note) {
+                stopNote(note);
+            }
+        });
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', startCsound);
+        document.getElementById('stopBtn').addEventListener('click', stopCsound);
+        document.getElementById('midiBtn').addEventListener('click', setupMIDI);
+
+        // Control listeners
+        ['cutoff', 'resonance', 'lfoRate', 'lfoDepth', 'detune', 
+         'attack', 'decay', 'sustain', 'release', 'volume'].forEach(param => {
+            const control = document.getElementById(param);
+            const display = document.getElementById(param + 'Val');
+            
+            control.addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                let displayValue = value.toFixed(2);
+                
+                if (param === 'cutoff' || param === 'lfoDepth') {
+                    displayValue = Math.round(value) + ' Hz';
+                } else if (param === 'lfoRate') {
+                    displayValue = value.toFixed(2) + ' Hz';
+                } else if (param === 'attack' || param === 'decay' || param === 'release') {
+                    displayValue = value.toFixed(1) + ' s';
+                }
+                
+                display.textContent = displayValue;
+                updateControl(param, value);
+            });
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyPreset(btn.dataset.preset);
+            });
+        });
+    </script>
+</body>
+</html>

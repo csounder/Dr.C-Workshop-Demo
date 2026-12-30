@@ -9,6 +9,7 @@
 </CsOptions>
 
 <CsInstruments>
+0dbfs = 32768
  ; Steven Cook
  instr    1 ; Gbuzz instrument.
  

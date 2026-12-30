@@ -7,6 +7,7 @@
 --limiter=0.9
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 massign 	1,100
 ctrlinit  1, 7,110, 73,0, 72,1, 74,126, 71,126, 5,104

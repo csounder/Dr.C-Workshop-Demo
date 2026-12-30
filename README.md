@@ -1,4 +1,4 @@
-# LAC 2026 — Dr.C Workshop Demo
+# Dr.C Workshop Demo
 
 Attendee materials for the Dr.C · Csound 7 workshop. Clone or download this repo, then follow the handout for your platform.
 
@@ -29,7 +29,6 @@ git clone -b lac-2026-csound7 https://github.com/csounder/DRC-Standalone.git ~/D
 cd ~/Dr.C-Standalone && npm install
 ```
 
-Pre-built installers may be added later; for LAC 2026 use **git clone** on `lac-2026-csound7`.
 
 ---
 

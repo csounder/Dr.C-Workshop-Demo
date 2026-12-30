@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generative Haiku - Fibonacci Lydian Soundscape</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(to bottom, #0a0a0f 0%, #1a1520 50%, #2a1f30 100%);
+            color: #d4d4d8;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #c9a0dc;
+            margin-bottom: 10px;
+            font-size: 2.8em;
+            font-weight: 300;
+            letter-spacing: 3px;
+            text-shadow: 0 0 30px rgba(201, 160, 220, 0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #8b7a99;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+            font-style: italic;
+            letter-spacing: 2px;
+        }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(201, 160, 220, 0.15);
+        }
+        
+        .status {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.2em;
+        }
+        
+        .status-light {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #555;
+            animation: pulse 3s ease-in-out infinite;
+        }
+        
+        .status-light.active {
+            background: radial-gradient(circle, #9d7bb8, #6b4f82);
+            box-shadow: 0 0 20px rgba(157, 123, 184, 0.6);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.95); }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 15px 35px;
+            font-size: 1em;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: 'Georgia', serif;
+        }
+        
+        button.primary {
+            background: linear-gradient(135deg, #9d7bb8, #6b4f82);
+            color: white;
+            box-shadow: 0 4px 15px rgba(157, 123, 184, 0.3);
+        }
+        
+        button.primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(157, 123, 184, 0.5);
+        }
+        
+        button.secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: #c9a0dc;
+            border: 2px solid rgba(201, 160, 220, 0.3);
+        }
+        
+        button.secondary:hover {
+            background: rgba(201, 160, 220, 0.15);
+            border-color: #c9a0dc;
+        }
+        
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        .viz-container {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.6);
+        }
+        
+        #fftCanvas {
+            width: 100%;
+            height: 280px;
+            border-radius: 10px;
+            background: radial-gradient(ellipse at center, #1a1520 0%, #0a0a0f 100%);
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+        
+        .control-box {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(201, 160, 220, 0.1);
+        }
+        
+        .control-box label {
+            display: block;
+            margin-bottom: 12px;
+            color: #c9a0dc;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 1.5px;
+        }
+        
+        .value-display {
+            float: right;
+            color: #9d7bb8;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #c9a0dc, #9d7bb8);
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(201, 160, 220, 0.5);
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #c9a0dc, #9d7bb8);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 15px rgba(201, 160, 220, 0.5);
+        }
+        
+        .section-title {
+            color: #c9a0dc;
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid rgba(201, 160, 220, 0.2);
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .info-box {
+            background: rgba(157, 123, 184, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(201, 160, 220, 0.2);
+        }
+        
+        .info-label {
+            font-size: 0.8em;
+            color: #8b7a99;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 1.3em;
+            color: #c9a0dc;
+            font-weight: 600;
+        }
+        
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        
+        .preset-btn {
+            padding: 15px 20px;
+            background: rgba(201, 160, 220, 0.08);
+            border: 2px solid rgba(201, 160, 220, 0.25);
+            color: #d4d4d8;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+            font-family: 'Georgia', serif;
+        }
+        
+        .preset-btn:hover {
+            background: rgba(201, 160, 220, 0.15);
+            border-color: #c9a0dc;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(157, 123, 184, 0.3);
+        }
+        
+        .haiku-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            font-style: italic;
+            line-height: 2;
+            color: #c9a0dc;
+            font-size: 1.1em;
+            border: 1px solid rgba(201, 160, 220, 0.15);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌙 Generative Haiku</h1>
+        <div class="subtitle">Fibonacci Harmonies · Lydian Chromatic · Markov Chains</div>
+        
+        <div class="panel">
+            <div class="status">
+                <span class="status-light" id="statusLight"></span>
+                <span id="statusText">Silence awaits</span>
+            </div>
+            
+            <div class="button-group">
+                <button class="primary" id="startBtn">Begin Journey</button>
+                <button class="secondary" id="stopBtn" disabled>Return to Silence</button>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="haiku-box">
+                <em>Sparse notes in stillness<br>
+                Fibonacci whispers soft<br>
+                Crickets mark the time</em>
+            </div>
+        </div>
+        
+        <div class="panel viz-container">
+            <h3 class="section-title">Spectral Meditation</h3>
+            <canvas id="fftCanvas"></canvas>
+            
+            <div class="info-grid">
+                <div class="info-box">
+                    <div class="info-label">Mode</div>
+                    <div class="info-value">C Lydian</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-label">Last Note</div>
+                    <div class="info-value" id="lastNote">—</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-label">Active Voices</div>
+                    <div class="info-value" id="voiceCount">0</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-label">Events</div>
+                    <div class="info-value" id="eventCount">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <h3 class="section-title">Generative Parameters</h3>
+            <div class="controls-grid">
+                <div class="control-box">
+                    <label>
+                        Silence Probability
+                        <span class="value-display" id="silenceVal">60%</span>
+                    </label>
+                    <input type="range" id="silence" min="0" max="90" value="60" step="5">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Event Density
+                        <span class="value-display" id="densityVal">0.25</span>
+                    </label>
+                    <input type="range" id="density" min="0.1" max="0.8" value="0.25" step="0.05">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Tempo (Fibonacci Base)
+                        <span class="value-display" id="tempoVal">40 BPM</span>
+                    </label>
+                    <input type="range" id="tempo" min="20" max="80" value="40" step="5">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Harmonic Spread
+                        <span class="value-display" id="spreadVal">2.0</span>
+                    </label>
+                    <input type="range" id="spread" min="1" max="4" value="2" step="0.5">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Cricket Density
+                        <span class="value-display" id="cricketVal">0.30</span>
+                    </label>
+                    <input type="range" id="cricket" min="0" max="1" value="0.3" step="0.05">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Reverb Depth
+                        <span class="value-display" id="reverbVal">0.75</span>
+                    </label>
+                    <input type="range" id="reverb" min="0" max="0.95" value="0.75" step="0.05">
+                </div>
+                
+                <div class="control-box">
+                    <label>
+                        Master Volume
+                        <span class="value-display" id="volumeVal">0.40</span>
+                    </label>
+                    <input type="range" id="volume" min="0" max="1" value="0.40" step="0.05">
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <h3 class="section-title">Sonic Landscapes</h3>
+            <div class="preset-grid">
+                <button class="preset-btn" data-preset="sparse">Sparse Meditation</button>
+                <button class="preset-btn" data-preset="dense">Dense Fabric</button>
+                <button class="preset-btn" data-preset="night">Night Garden</button>
+                <button class="preset-btn" data-preset="minimal">Extreme Minimal</button>
+                <button class="preset-btn" data-preset="evolving">Slow Evolution</button>
+                <button class="preset-btn" data-preset="crickets">Cricket Chorus</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        let csound = null;
+        let CsoundFactory = null;
+        let audioContext = null;
+        let analyser = null;
+        let animationFrame = null;
+        let generativeInterval = null;
+        let eventCounter = 0;
+        let activeVoices = 0;
+
+        // Fibonacci sequence
+        const fibonacci = [1, 1, 2, 3, 5, 8, 13, 21, 34];
+        
+        // C Lydian scale (MIDI notes from C3 to C5)
+        const lydianScale = [48, 50, 52, 54, 55, 57, 59, 60, 62, 64, 66, 67, 69, 71, 72];
+        const noteNames = ['C', 'D', 'E', 'F#', 'G', 'A', 'B'];
+        
+        // Markov chain transition matrix (emphasizes sparse, stepwise motion)
+        const markovMatrix = [
+            [0.3, 0.4, 0.2, 0.1, 0.0, 0.0, 0.0], // From C
+            [0.3, 0.2, 0.3, 0.2, 0.0, 0.0, 0.0], // From D
+            [0.2, 0.3, 0.2, 0.2, 0.1, 0.0, 0.0], // From E
+            [0.1, 0.2, 0.3, 0.2, 0.2, 0.0, 0.0], // From F#
+            [0.0, 0.1, 0.2, 0.3, 0.2, 0.2, 0.0], // From G
+            [0.0, 0.0, 0.1, 0.2, 0.3, 0.2, 0.2], // From A
+            [0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.4]  // From B
+        ];
+        
+        let currentDegree = 0; // Start on C
+
+        const orchestraCode = "\
+sr = 44100\n\
+ksmps = 32\n\
+nchnls = 2\n\
+0dbfs = 1\n\
+seed 0\n\
+\n\
+gkSilence init 0.6\n\
+gkDensity init 0.25\n\
+gkCricket init 0.3\n\
+gkReverbMix init 0.75\n\
+gkVolume init 0.4\n\
+\n\
+gaSendL init 0\n\
+gaSendR init 0\n\
+\n\
+instr 1\n\
+  iFreq=p4\n\
+  iAmp=p5\n\
+  iDur=p3\n\
+  aOsc1 oscili 0.40,iFreq,-1\n\
+  aOsc2 oscili 0.20,iFreq*2,-1\n\
+  aOsc3 oscili 0.10,iFreq*3,-1\n\
+  aOsc4 oscili 0.05,iFreq*5,-1\n\
+  aOsc5 oscili 0.02,iFreq*8,-1\n\
+  aMix=aOsc1+aOsc2+aOsc3+aOsc4+aOsc5\n\
+  kEnv linsegr 0,0.8,1,iDur-1.2,0.3,0.4,0\n\
+  aFilt butterlp aMix,3000\n\
+  aOut=aFilt*kEnv*iAmp*0.3\n\
+  gaSendL=gaSendL+aOut\n\
+  gaSendR=gaSendR+aOut\n\
+endin\n\
+\n\
+instr 2\n\
+  iFreq=p4\n\
+  iAmp=p5\n\
+  iDur=p3\n\
+  aOsc1 oscili 0.3,iFreq,-1\n\
+  aOsc2 oscili 0.3,iFreq*1.002,-1\n\
+  aOsc3 oscili 0.2,iFreq*0.998,-1\n\
+  aMix=aOsc1+aOsc2+aOsc3\n\
+  kEnv linsegr 0,1.5,1,iDur-2.5,0.5,1.0,0\n\
+  aFilt moogladder aMix,1200,0.1\n\
+  aOut=aFilt*kEnv*iAmp*0.25\n\
+  gaSendL=gaSendL+aOut\n\
+  gaSendR=gaSendR+aOut\n\
+endin\n\
+\n\
+instr 3\n\
+  iFreq=p4\n\
+  iAmp=p5\n\
+  aPluck pluck iAmp*0.5,iFreq,iFreq,0,1\n\
+  kEnv expsegr 1,2,0.01,0.5,0.001\n\
+  aOut=aPluck*kEnv\n\
+  gaSendL=gaSendL+aOut\n\
+  gaSendR=gaSendR+aOut\n\
+endin\n\
+\n\
+instr 4\n\
+  iAmp=p4\n\
+  iFreq random 3000,5000\n\
+  kEnv linseg 0,0.01,1,0.03,0.8,0.02,0\n\
+  kFMod linseg 0,0.01,200,0.05,0\n\
+  aCarrier oscili kEnv,iFreq+kFMod,-1\n\
+  aFilt butterbp aCarrier,iFreq,800\n\
+  aOut=aFilt*iAmp*0.15\n\
+  iPan random 0,1\n\
+  aL=aOut*sqrt(1-iPan)\n\
+  aR=aOut*sqrt(iPan)\n\
+  gaSendL=gaSendL+aL\n\
+  gaSendR=gaSendR+aR\n\
+endin\n\
+\n\
+instr 99\n\
+  kReverbMix port gkReverbMix,0.1\n\
+  kVolume port gkVolume,0.1\n\
+  aRevL,aRevR reverbsc gaSendL,gaSendR,0.92,8000\n\
+  aOutL=gaSendL*(1-kReverbMix)+aRevL*kReverbMix\n\
+  aOutR=gaSendR*(1-kReverbMix)+aRevR*kReverbMix\n\
+  aOutL tanh aOutL*0.8\n\
+  aOutR tanh aOutR*0.8\n\
+  outs aOutL*kVolume,aOutR*kVolume\n\
+  clear gaSendL,gaSendR\n\
+endin\n\
+\n\
+instr 100\n\
+  gkReverbMix=p4\n\
+  gkVolume=p5\n\
+  turnoff\n\
+endin\n\
+";
+
+        // Presets
+        const presets = {
+            sparse: { silence: 70, density: 0.15, tempo: 35, cricket: 0.2, reverb: 0.8 },
+            dense: { silence: 30, density: 0.6, tempo: 60, cricket: 0.4, reverb: 0.6 },
+            night: { silence: 55, density: 0.3, tempo: 45, cricket: 0.7, reverb: 0.85 },
+            minimal: { silence: 85, density: 0.1, tempo: 25, cricket: 0.1, reverb: 0.9 },
+            evolving: { silence: 50, density: 0.35, tempo: 50, cricket: 0.3, reverb: 0.75 },
+            crickets: { silence: 75, density: 0.2, tempo: 40, cricket: 0.9, reverb: 0.7 }
+        };
+
+        // Weighted random choice
+        function weightedChoice(weights) {
+            const total = weights.reduce((a, b) => a + b, 0);
+            let rand = Math.random() * total;
+            for (let i = 0; i < weights.length; i++) {
+                if (rand < weights[i]) return i;
+                rand -= weights[i];
+            }
+            return weights.length - 1;
+        }
+
+        // Get next note using Markov chain
+        function getNextNote() {
+            currentDegree = weightedChoice(markovMatrix[currentDegree]);
+            
+            // Choose octave based on Fibonacci-weighted probabilities
+            const octaveWeights = [1, 2, 3, 2, 1]; // Favor middle octaves
+            const octaveOffset = weightedChoice(octaveWeights) - 2;
+            const octave = Math.max(0, Math.min(lydianScale.length - 1, 
+                Math.floor(lydianScale.length / 2) + currentDegree + octaveOffset * 7));
+            
+            return lydianScale[octave];
+        }
+
+        // Generate event
+        async function generateEvent() {
+            if (!csound) return;
+            
+            const silence = parseFloat(document.getElementById('silence').value) / 100;
+            const density = parseFloat(document.getElementById('density').value);
+            const cricket = parseFloat(document.getElementById('cricket').value);
+            
+            // Silence probability
+            if (Math.random() < silence) return;
+            
+            // Cricket or note?
+            if (Math.random() < cricket) {
+                // Cricket chirp
+                const amp = 0.3 + Math.random() * 0.4;
+                await csound.inputMessage("i 4 0 0.06 " + amp);
+                eventCounter++;
+            } else if (Math.random() < density) {
+                // Musical note
+                const note = getNextNote();
+                const freq = 440 * Math.pow(2, (note - 69) / 12);
+                
+                // Choose instrument based on Fibonacci weights
+                const instrWeights = [5, 3, 2]; // Bell, Pad, Pluck
+                const instr = weightedChoice(instrWeights) + 1;
+                
+                // Duration from Fibonacci sequence
+                const durIndex = Math.floor(Math.random() * 6);
+                const fibDur = fibonacci[durIndex] * 0.3;
+                
+                const amp = 0.4 + Math.random() * 0.3;
+                
+                await csound.inputMessage("i " + instr + " 0 " + fibDur + " " + freq + " " + amp);
+                
+                // Update display
+                const octave = Math.floor((note - 12) / 12);
+                const noteName = noteNames[currentDegree] + octave;
+                document.getElementById('lastNote').textContent = noteName;
+                eventCounter++;
+                
+                activeVoices++;
+                setTimeout(() => activeVoices--, fibDur * 1000);
+            }
+            
+            document.getElementById('eventCount').textContent = eventCounter;
+            document.getElementById('voiceCount').textContent = activeVoices;
+        }
+
+        // Start generative process
+        function startGenerative() {
+            const tempo = parseFloat(document.getElementById('tempo').value);
+            const beatDuration = 60000 / tempo; // ms per beat
+            
+            if (generativeInterval) clearInterval(generativeInterval);
+            
+            // Use Fibonacci ratios for event timing
+            let fibIndex = 0;
+            generativeInterval = setInterval(() => {
+                generateEvent();
+                
+                // Next interval based on Fibonacci
+                fibIndex = (fibIndex + 1) % 8;
+                const nextWait = (fibonacci[fibIndex] / 8) * beatDuration;
+                
+                clearInterval(generativeInterval);
+                setTimeout(startGenerative, nextWait);
+            }, beatDuration * 0.5);
+        }
+
+        // FFT Visualization
+        const canvas = document.getElementById('fftCanvas');
+        const canvasCtx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        function drawFFT() {
+            if (!analyser) return;
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+
+            canvasCtx.fillStyle = 'rgba(10, 10, 15, 0.25)';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = (canvas.width / bufferLength) * 2.5;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height * 0.9;
+                
+                const gradient = canvasCtx.createLinearGradient(0, canvas.height - barHeight, 0, canvas.height);
+                gradient.addColorStop(0, 'rgba(201, 160, 220, 0.9)');
+                gradient.addColorStop(0.5, 'rgba(157, 123, 184, 0.7)');
+                gradient.addColorStop(1, 'rgba(107, 79, 130, 0.5)');
+                
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                
+                x += barWidth + 1;
+            }
+
+            animationFrame = requestAnimationFrame(drawFFT);
+        }
+
+        // Start Csound
+        async function startCsound() {
+            try {
+                updateStatus('Awakening...', false);
+                
+                if (!CsoundFactory) {
+                    const mod = await import('https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0-beta26/dist/csound.js');
+                    CsoundFactory = mod.Csound;
+                }
+                
+                csound = await CsoundFactory({ useWorker: false, useSPN: false });
+                await csound.setOption('-odac');
+                await csound.setOption('-m0');
+                await csound.compileOrc(orchestraCode);
+                await csound.start();
+                
+                // Start master reverb/output instrument
+                await csound.inputMessage('i 99 0 -1');
+
+                audioContext = await csound.getAudioContext();
+                const node = await csound.getNode();
+                
+                if (audioContext && node) {
+                    analyser = audioContext.createAnalyser();
+                    analyser.fftSize = 4096;
+                    analyser.smoothingTimeConstant = 0.9;
+                    
+                    node.connect(analyser);
+                    analyser.connect(audioContext.destination);
+                }
+
+                updateStatus('Breathing', true);
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                
+                drawFFT();
+                updateCsoundControls();
+                startGenerative();
+                
+            } catch (err) {
+                console.error('Error:', err);
+                updateStatus('Error: ' + err.message, false);
+            }
+        }
+
+        // Stop
+        async function stopCsound() {
+            if (generativeInterval) {
+                clearInterval(generativeInterval);
+                generativeInterval = null;
+            }
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+            if (csound) {
+                try {
+                    await csound.stop();
+                    if (typeof csound.destroy === 'function') await csound.destroy();
+                    else if (typeof csound.reset === 'function') await csound.reset();
+                } catch (e) {
+                    console.log('Stop error:', e.message);
+                }
+                csound = null;
+            }
+            analyser = null;
+            updateStatus('Returned to silence', false);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            activeVoices = 0;
+            document.getElementById('voiceCount').textContent = '0';
+        }
+
+        // Update status
+        function updateStatus(text, active) {
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusLight').classList.toggle('active', active);
+        }
+
+        // Update Csound control channels
+        async function updateCsoundControls() {
+            if (!csound) return;
+            
+            const reverb = parseFloat(document.getElementById('reverb').value);
+            const volume = parseFloat(document.getElementById('volume').value);
+            
+            await csound.inputMessage('i 100 0 0.01 ' + reverb + ' ' + volume);
+        }
+
+        // Apply preset
+        function applyPreset(presetName) {
+            const preset = presets[presetName];
+            if (!preset) return;
+
+            Object.entries(preset).forEach(([param, value]) => {
+                const control = document.getElementById(param);
+                if (control) {
+                    control.value = value;
+                    control.dispatchEvent(new Event('input'));
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', startCsound);
+        document.getElementById('stopBtn').addEventListener('click', stopCsound);
+
+        // Control listeners
+        const controls = ['silence', 'density', 'tempo', 'spread', 'cricket', 'reverb', 'volume'];
+        controls.forEach(param => {
+            const control = document.getElementById(param);
+            const display = document.getElementById(param + 'Val');
+            
+            control.addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                let displayValue = value.toFixed(2);
+                
+                if (param === 'silence') {
+                    displayValue = Math.round(value) + '%';
+                } else if (param === 'tempo') {
+                    displayValue = Math.round(value) + ' BPM';
+                }
+                
+                display.textContent = displayValue;
+                
+                if (param === 'tempo') {
+                    if (generativeInterval) {
+                        clearInterval(generativeInterval);
+                        startGenerative();
+                    }
+                } else {
+                    updateCsoundControls();
+                }
+            });
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyPreset(btn.dataset.preset);
+            });
+        });
+    </script>
+</body>
+</html>

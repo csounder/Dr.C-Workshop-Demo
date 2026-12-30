@@ -9,6 +9,7 @@
 </CsOptions>
 
 <CsInstruments>
+0dbfs = 32768
 instr    1 ; Sequencer: 2*VCOs, 'Moog'VCF, VCA, Env.
  
  ilevl    = p4*32767 ; Output level

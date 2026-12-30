@@ -11,6 +11,7 @@
   kr      =            441
   ksmps   =              100
   nchnls  =               1
+0dbfs = 32768
 
           instr 01                     ;example of a guiro
   a1      guiro       p4, 0.01

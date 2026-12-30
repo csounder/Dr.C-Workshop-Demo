@@ -6,6 +6,7 @@
 </CsOptions>
 
 <CsInstruments>
+0dbfs = 32768
 
 gisin    ftgen    1, 0, 16384, 10, 1
 

@@ -1,6 +1,6 @@
-# LAC 2026 — Dr.C Standalone (Mac attendee)
+# Dr.C Standalone (Mac attendee)
 
-**Your laptop** · branch **`lac-2026-csound7`** · min commit **`68e0373`** · v1.3.1  
+**Your laptop** · min commit **`68e0373`** · v1.3.1  
 Repo: https://github.com/csounder/DRC-Standalone
 
 > **No API key required** for offline demos (FM bell, Player, Web Apps).

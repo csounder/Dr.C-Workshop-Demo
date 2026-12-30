@@ -7,6 +7,7 @@ sr=44100
 kr=441
 ksmps=100
 nchnls=2
+0dbfs = 32768
 
 	instr 1	;untitled
 ipch1 = p4

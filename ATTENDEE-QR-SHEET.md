@@ -1,6 +1,6 @@
-# LAC 2026 — Dr.C · Csound 7 Workshop
+# Dr.C · Csound 7 Workshop
 
-**Scan your platform** · branch `lac-2026-csound7` · no API key for offline demos
+**Scan your platform** · Note: no API key for offline demos
 
 <table>
 <tr>
@@ -60,4 +60,4 @@ git clone -b lac-2026-csound7 https://github.com/csounder/DRC-Standalone.git ~/D
 
 **Web demos:** `cd ~/Dr.C-Workshop-Demo/web-demos && python3 -m http.server 8080` → http://localhost:8080
 
-*LAC 2026 · Dr.C Standalone · Richard Boulanger*
+*Dr.C Standalone · Richard Boulanger*

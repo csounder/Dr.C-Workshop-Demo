@@ -8,6 +8,7 @@
 </CsOptions>
 <CsInstruments>
 nchnls    =         2
+0dbfs = 32768
 ;================================================
 ; Korg Wavestation Simulation
 ;

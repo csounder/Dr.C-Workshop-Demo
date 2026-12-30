@@ -10,6 +10,7 @@ sr        =         44100
 kr        =         441
 ksmps     =         100
 nchnls    =         1
+0dbfs = 32768
           instr 13            ; DYNAMIC WAVESHAPING INSTRUMENT
                               ; TWO BEATING SOURCES
                               ; DISTORTION INDEX CHANGES ACCORDING TO

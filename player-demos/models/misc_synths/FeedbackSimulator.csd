@@ -8,6 +8,7 @@
 --limiter=0.9
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
            instr 1; very simple feedback simulator
  ; does feedback work this way???
